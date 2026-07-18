@@ -1,16 +1,13 @@
 import os
+import sys
 from dotenv import load_dotenv
-import google.generativeai as genai
+from google import genai
 
 # Load environment variables
 load_dotenv()
 
-# Configure API key
-api_key = os.getenv("GEMINI_API_KEY")
-genai.configure(api_key=api_key)
-
-# Use Gemini Flash model
-model = genai.GenerativeModel("gemini-1.5-flash")
+# Configure API key (The new SDK automatically looks for GEMINI_API_KEY in os.environ)
+client = genai.Client()
 
 def refine_code(code_input):
     prompt = f"""
@@ -22,18 +19,36 @@ Refine the following code:
 - Fix bugs if any
 - Follow best practices
 
-Return only the improved code.
+Return only the improved code. Do not include markdown code block formatting.
 
 Code:
 {code_input}
 """
 
-    response = model.generate_content(prompt)
-    return response.text
+    # The new SDK uses client.models.generate_content
+    response = client.models.generate_content(
+        model="gemini-3.5-flash",
+        contents=prompt,
+    )
+    
+    # Strip any accidental markdown formatting the model might return
+    cleaned_text = response.text.strip()
+    if cleaned_text.startswith("```"):
+        # Removes the opening ```python or ``` and the closing ```
+        lines = cleaned_text.splitlines()
+        if lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].startswith("```"):
+            lines = lines[:-1]
+        cleaned_text = "\n".join(lines)
+        
+    return cleaned_text
 
 
 if __name__ == "__main__":
-    print("Paste your code (end with EOF / Ctrl+D):\n")
+    # Check if OS is Windows or Unix to give proper user instructions
+    eof_key = "Ctrl+Z then Enter" if sys.platform == "win32" else "Ctrl+D"
+    print(f"Paste your code (end with {eof_key}):\n")
     
     user_code = ""
     try:
@@ -43,6 +58,11 @@ if __name__ == "__main__":
     except EOFError:
         pass
 
+    if not user_code.strip():
+        print("No code provided. Exiting.")
+        sys.exit()
+
+    print("\nRefining your code with Gemini... Please wait...")
     refined = refine_code(user_code)
 
     print("\n--- Refined Code ---\n")
