@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # CODER_GENAI
 =======
 # 🔧 Code Refiner using Gemini Flash
@@ -86,9 +85,3 @@ You’ll get the refined version instantly.
 * Google Gemini API
 * python-dotenv
 
----
-
-## 📜 License
-
-MIT License
->>>>>>> f862f2a (final commit)
